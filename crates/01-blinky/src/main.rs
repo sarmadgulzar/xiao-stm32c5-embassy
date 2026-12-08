@@ -19,10 +19,10 @@ async fn main(_spawner: Spawner) {
     loop {
         info!("LED on");
         led.set_low();
-        Timer::after_millis(500).await;
+        Timer::after_millis(1000).await;
 
         info!("LED off");
         led.set_high();
-        Timer::after_millis(500).await;
+        Timer::after_millis(1000).await;
     }
 }
