@@ -5,4 +5,4 @@ runner = "probe-rs run --chip STM32C5A3CGU6"
 target = "thumbv8m.main-none-eabihf"
 
 [env]
-DEFMT_LOG = "trace"
+DEFMT_LOG = "info"
