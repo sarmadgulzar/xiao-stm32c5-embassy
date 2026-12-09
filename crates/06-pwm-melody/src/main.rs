@@ -31,14 +31,18 @@ const F5: u32 = 698;
 const G5: u32 = 784;
 const AB5: u32 = 831; // A♭5
 
-// Note lengths in milliseconds, at the score's tempo of 120 quarter notes per minute
-const W: u64 = 2000; // whole
-const DH: u64 = 1500; // dotted half
-const Q: u64 = 500; // quarter
-const E: u64 = 250; // eighth
-const DE: u64 = 375; // dotted eighth
-const S: u64 = 125; // sixteenth
-const T: u64 = 83; // sixteenth-note triplet (three in the time of an eighth)
+/// Tempo in quarter notes per minute. The score says 120; a little slower
+/// sounds more stately on the buzzer.
+const BPM: u64 = 108;
+
+// Note lengths in milliseconds, all worked out from the tempo
+const Q: u64 = 60_000 / BPM; // quarter
+const W: u64 = Q * 4; // whole
+const DH: u64 = Q * 3; // dotted half
+const E: u64 = Q / 2; // eighth
+const DE: u64 = Q * 3 / 4; // dotted eighth
+const S: u64 = Q / 4; // sixteenth
+const T: u64 = Q / 6; // sixteenth-note triplet (three in the time of an eighth)
 
 /// A note is (frequency in Hz, length in ms)
 type Note = (u32, u64);
