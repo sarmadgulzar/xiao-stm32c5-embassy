@@ -17,7 +17,7 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-futures",
@@ -42,13 +42,13 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
  "embassy-time",
  "embedded-graphics",
- "heapless",
+ "heapless 0.9.4",
  "panic-probe",
  "ssd1306",
 ]
@@ -68,13 +68,13 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
  "embassy-time",
  "embedded-graphics",
- "heapless",
+ "heapless 0.9.4",
  "panic-probe",
  "ssd1306",
 ]
@@ -124,7 +124,7 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
@@ -147,7 +147,7 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
@@ -161,7 +161,7 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
@@ -175,13 +175,13 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
  "embassy-time",
  "embedded-graphics",
- "heapless",
+ "heapless 0.9.4",
  "panic-probe",
  "ssd1306",
 ]
@@ -268,6 +268,15 @@ checksum = "790eea4361631c5e7d22598ecd5723ff611904e3344ce8720784c93e3d83d40b"
 
 [[package]]
 name = "defmt"
+version = "0.3.101"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4deef977660e373c458df605a913d4ab121db0ccd18d1ad6976dff7d37cddb53"
+dependencies = [
+ "defmt 1.2.0",
+]
+
+[[package]]
+name = "defmt"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e4a0795ac740cb54d7b3775c9c17345f6aaecf884c01733b39d6017738e0e3e1"
@@ -304,7 +313,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "214e79c85b13a733762150567c988c580cbf1ecdc07805a0478fe8ca2c8380c7"
 dependencies = [
  "critical-section",
- "defmt",
+ "defmt 1.2.0",
 ]
 
 [[package]]
@@ -313,7 +322,7 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
@@ -375,7 +384,7 @@ name = "embassy-crypto"
 version = "0.1.0"
 source = "git+https://github.com/embassy-rs/embassy?rev=1b2965aa59d709c3218600e3be304e7bc23b8b8c#1b2965aa59d709c3218600e3be304e7bc23b8b8c"
 dependencies = [
- "defmt",
+ "defmt 1.2.0",
  "unitrait",
 ]
 
@@ -384,7 +393,7 @@ name = "embassy-embedded-hal"
 version = "0.6.0"
 source = "git+https://github.com/embassy-rs/embassy?rev=1b2965aa59d709c3218600e3be304e7bc23b8b8c#1b2965aa59d709c3218600e3be304e7bc23b8b8c"
 dependencies = [
- "defmt",
+ "defmt 1.2.0",
  "embassy-futures",
  "embassy-sync",
  "embassy-time",
@@ -403,7 +412,7 @@ dependencies = [
  "cordyceps",
  "cortex-m",
  "critical-section",
- "defmt",
+ "defmt 1.2.0",
  "document-features",
  "embassy-executor-macros",
  "embassy-executor-timer-queue",
@@ -440,7 +449,7 @@ source = "git+https://github.com/embassy-rs/embassy?rev=1b2965aa59d709c3218600e3
 dependencies = [
  "cortex-m",
  "critical-section",
- "defmt",
+ "defmt 1.2.0",
 ]
 
 [[package]]
@@ -457,7 +466,7 @@ name = "embassy-ptp-driver"
 version = "0.1.0"
 source = "git+https://github.com/embassy-rs/embassy?rev=1b2965aa59d709c3218600e3be304e7bc23b8b8c#1b2965aa59d709c3218600e3be304e7bc23b8b8c"
 dependencies = [
- "defmt",
+ "defmt 1.2.0",
 ]
 
 [[package]]
@@ -470,7 +479,7 @@ dependencies = [
  "cortex-m",
  "cortex-m-rt",
  "critical-section",
- "defmt",
+ "defmt 1.2.0",
  "document-features",
  "dsp-fixedpoint",
  "embassy-crypto",
@@ -488,11 +497,11 @@ dependencies = [
  "embedded-hal 0.2.7",
  "embedded-hal 1.0.0",
  "embedded-hal-async",
- "embedded-io",
+ "embedded-io 0.7.1",
  "embedded-io-async",
  "embedded-storage",
  "embedded-storage-async",
- "heapless",
+ "heapless 0.9.4",
  "nb 1.1.0",
  "proc-macro2",
  "quote",
@@ -510,11 +519,11 @@ version = "0.8.0"
 source = "git+https://github.com/embassy-rs/embassy?rev=1b2965aa59d709c3218600e3be304e7bc23b8b8c#1b2965aa59d709c3218600e3be304e7bc23b8b8c"
 dependencies = [
  "critical-section",
- "defmt",
+ "defmt 1.2.0",
  "embedded-io-async",
  "futures-core",
  "futures-sink",
- "heapless",
+ "heapless 0.9.4",
  "mutex-traits",
 ]
 
@@ -524,7 +533,7 @@ version = "0.5.1"
 source = "git+https://github.com/embassy-rs/embassy?rev=1b2965aa59d709c3218600e3be304e7bc23b8b8c#1b2965aa59d709c3218600e3be304e7bc23b8b8c"
 dependencies = [
  "critical-section",
- "defmt",
+ "defmt 1.2.0",
  "document-features",
  "embassy-time-driver",
  "embedded-hal 0.2.7",
@@ -547,7 +556,7 @@ version = "0.3.2"
 source = "git+https://github.com/embassy-rs/embassy?rev=1b2965aa59d709c3218600e3be304e7bc23b8b8c#1b2965aa59d709c3218600e3be304e7bc23b8b8c"
 dependencies = [
  "embassy-executor-timer-queue",
- "heapless",
+ "heapless 0.9.4",
 ]
 
 [[package]]
@@ -558,7 +567,7 @@ dependencies = [
  "aligned",
  "bitflags 2.13.2",
  "block-device-driver",
- "defmt",
+ "defmt 1.2.0",
  "document-features",
  "embassy-futures",
  "embassy-net-driver-channel",
@@ -566,7 +575,7 @@ dependencies = [
  "embassy-time",
  "embassy-usb-driver",
  "embedded-io-async",
- "heapless",
+ "heapless 0.9.4",
  "portable-atomic",
 ]
 
@@ -575,7 +584,7 @@ name = "embassy-usb-driver"
 version = "0.3.0"
 source = "git+https://github.com/embassy-rs/embassy?rev=1b2965aa59d709c3218600e3be304e7bc23b8b8c#1b2965aa59d709c3218600e3be304e7bc23b8b8c"
 dependencies = [
- "defmt",
+ "defmt 1.2.0",
 ]
 
 [[package]]
@@ -584,7 +593,7 @@ version = "0.4.0"
 source = "git+https://github.com/embassy-rs/embassy?rev=1b2965aa59d709c3218600e3be304e7bc23b8b8c#1b2965aa59d709c3218600e3be304e7bc23b8b8c"
 dependencies = [
  "critical-section",
- "defmt",
+ "defmt 1.2.0",
  "document-features",
  "embassy-sync",
  "embassy-usb-driver",
@@ -649,12 +658,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "embedded-hal-bus"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "513e0b3a8fb7d3013a8ae17a834283f170deaf7d0eeab0a7c1a36ad4dd356d22"
+dependencies = [
+ "critical-section",
+ "embedded-hal 1.0.0",
+]
+
+[[package]]
+name = "embedded-io"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
+
+[[package]]
 name = "embedded-io"
 version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9eb1aa714776b75c7e67e1da744b81a129b3ff919c8712b5e1b32252c1f07cc7"
 dependencies = [
- "defmt",
+ "defmt 1.2.0",
 ]
 
 [[package]]
@@ -663,8 +688,21 @@ version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2564b9f813c544241430e147d8bc454815ef9ac998878d30cc3055449f7fd4c0"
 dependencies = [
- "defmt",
- "embedded-io",
+ "defmt 1.2.0",
+ "embedded-io 0.7.1",
+]
+
+[[package]]
+name = "embedded-sdmmc"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ce3c7f9ea039eeafc4a49597b7bd5ae3a1c8e51b2803a381cb0f29ce90fe1ec6"
+dependencies = [
+ "byteorder",
+ "defmt 0.3.101",
+ "embedded-hal 1.0.0",
+ "embedded-io 0.6.1",
+ "heapless 0.8.0",
 ]
 
 [[package]]
@@ -721,13 +759,13 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
  "embassy-time",
  "embedded-graphics",
- "heapless",
+ "heapless 0.9.4",
  "libm",
  "panic-probe",
  "ssd1306",
@@ -744,11 +782,21 @@ dependencies = [
 
 [[package]]
 name = "heapless"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0bfb9eb618601c89945a70e254898da93b13be0388091d42117462b265bb3fad"
+dependencies = [
+ "hash32",
+ "stable_deref_trait",
+]
+
+[[package]]
+name = "heapless"
 version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "411fdef4df93751117bd9ef8caa0e7f99c65dafec5bd84313eb8e2fdd75e32f2"
 dependencies = [
- "defmt",
+ "defmt 1.2.0",
  "hash32",
  "stable_deref_trait",
 ]
@@ -759,13 +807,13 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
  "embassy-time",
  "embedded-graphics",
- "heapless",
+ "heapless 0.9.4",
  "panic-probe",
  "ssd1306",
 ]
@@ -892,13 +940,13 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
  "embassy-time",
  "embedded-graphics",
- "heapless",
+ "heapless 0.9.4",
  "panic-probe",
  "ssd1306",
 ]
@@ -916,7 +964,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fd402d00b0fb94c5aee000029204a46884b1262e0c443f166d86d2c0747e1a1a"
 dependencies = [
  "cortex-m",
- "defmt",
+ "defmt 1.2.0",
 ]
 
 [[package]]
@@ -981,7 +1029,7 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
@@ -1037,6 +1085,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e1cf6437eb19a8f4a6cc0f7dca544973b0b78843adbfeb3683d1a94a0024a294"
 
 [[package]]
+name = "sd-logger"
+version = "0.1.0"
+dependencies = [
+ "cortex-m",
+ "cortex-m-rt",
+ "defmt 1.2.0",
+ "defmt-rtt",
+ "embassy-executor",
+ "embassy-futures",
+ "embassy-stm32",
+ "embassy-time",
+ "embedded-graphics",
+ "embedded-hal-bus",
+ "embedded-sdmmc",
+ "heapless 0.9.4",
+ "panic-probe",
+ "ssd1306",
+]
+
+[[package]]
 name = "sdio"
 version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1044,7 +1112,7 @@ checksum = "c3ae94230c2a14b626111b605585540b18bbd7d57504b1d1bb881369c70779aa"
 dependencies = [
  "aligned",
  "block-device-driver",
- "defmt",
+ "defmt 1.2.0",
  "embedded-hal 1.0.0",
  "embedded-hal-async",
 ]
@@ -1055,7 +1123,7 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-futures",
@@ -1094,7 +1162,7 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
@@ -1187,7 +1255,7 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
@@ -1230,13 +1298,13 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
  "embassy-time",
  "embedded-graphics",
- "heapless",
+ "heapless 0.9.4",
  "libm",
  "panic-probe",
  "ssd1306",
@@ -1339,14 +1407,14 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-futures",
  "embassy-stm32",
  "embassy-time",
  "embassy-usb",
- "heapless",
+ "heapless 0.9.4",
  "panic-probe",
 ]
 
@@ -1389,14 +1457,14 @@ version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "defmt",
+ "defmt 1.2.0",
  "defmt-rtt",
  "embassy-executor",
  "embassy-futures",
  "embassy-stm32",
  "embassy-time",
  "embedded-graphics",
- "heapless",
+ "heapless 0.9.4",
  "panic-probe",
  "ssd1306",
 ]
@@ -1480,6 +1548,6 @@ name = "xarxa-driver"
 version = "0.1.0"
 source = "git+https://github.com/embassy-rs/xarxa?rev=7097e5451fb6cef00b49195cefe3f5cb716d7e1a#7097e5451fb6cef00b49195cefe3f5cb716d7e1a"
 dependencies = [
- "defmt",
+ "defmt 1.2.0",
  "document-features",
 ]

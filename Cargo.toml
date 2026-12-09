@@ -31,6 +31,8 @@ ssd1306 = { version = "0.10.0", features = ["async"] }
 embedded-graphics = "0.8.2"
 heapless = "0.9.4"
 libm = "0.2"
+embedded-sdmmc = { version = "0.9", default-features = false, features = ["defmt-log"] }
+embedded-hal-bus = "0.3"
 
 [profile.release]
 debug = 2
