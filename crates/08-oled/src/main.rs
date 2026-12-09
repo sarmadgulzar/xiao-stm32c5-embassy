@@ -18,7 +18,7 @@ use embedded_graphics::prelude::*;
 use embedded_graphics::text::{Alignment, Baseline, Text, TextStyleBuilder};
 use heapless::String;
 use ssd1306::prelude::*;
-use ssd1306::{I2CDisplayInterface, Ssd1306};
+use ssd1306::Ssd1306;
 use {defmt_rtt as _, panic_probe as _};
 
 bind_interrupts!(struct Irqs {
@@ -40,7 +40,9 @@ async fn main(_spawner: Spawner) {
     //
     // "Buffered graphics mode" keeps a copy of the screen in RAM: drawing
     // only changes that copy, and `flush` sends it to the panel in one go.
-    let interface = I2CDisplayInterface::new(i2c);
+    // The display listens at I2C address 0x3C. Every data write starts with
+    // the control byte 0x40, which tells it pixel data follows (not a command).
+    let interface = I2CInterface::new(i2c, 0x3C, 0x40);
     let mut display = Ssd1306::new(interface, DisplaySize128x64, DisplayRotation::Rotate0)
         .into_buffered_graphics_mode();
     display

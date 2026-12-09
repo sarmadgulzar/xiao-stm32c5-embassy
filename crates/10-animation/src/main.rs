@@ -19,7 +19,7 @@ use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{Circle, PrimitiveStyle, Rectangle};
 use embedded_graphics::text::{Baseline, Text};
 use ssd1306::prelude::*;
-use ssd1306::{I2CDisplayInterface, Ssd1306};
+use ssd1306::Ssd1306;
 use {defmt_rtt as _, panic_probe as _};
 
 bind_interrupts!(struct Irqs {
@@ -63,7 +63,9 @@ async fn main(spawner: Spawner) {
     let mut config = i2c::Config::default();
     config.frequency = Hertz::khz(400);
     let i2c = I2c::new_blocking(p.I2C1, p.PB6, p.PB7, config);
-    let interface = I2CDisplayInterface::new(i2c);
+    // The display listens at I2C address 0x3C. Every data write starts with
+    // the control byte 0x40, which tells it pixel data follows (not a command).
+    let interface = I2CInterface::new(i2c, 0x3C, 0x40);
     let mut display = Ssd1306::new(interface, DisplaySize128x64, DisplayRotation::Rotate0)
         .into_buffered_graphics_mode();
     display
