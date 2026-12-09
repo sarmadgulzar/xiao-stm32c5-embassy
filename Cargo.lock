@@ -120,6 +120,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "button-gestures"
+version = "0.1.0"
+dependencies = [
+ "cortex-m",
+ "cortex-m-rt",
+ "defmt",
+ "defmt-rtt",
+ "embassy-executor",
+ "embassy-stm32",
+ "embassy-time",
+ "embedded-graphics",
+ "heapless",
+ "panic-probe",
+ "ssd1306",
+]
+
+[[package]]
 name = "byte-slice-cast"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
