@@ -12,6 +12,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "air-mouse"
+version = "0.1.0"
+dependencies = [
+ "cortex-m",
+ "cortex-m-rt",
+ "defmt",
+ "defmt-rtt",
+ "embassy-executor",
+ "embassy-futures",
+ "embassy-stm32",
+ "embassy-time",
+ "embassy-usb",
+ "panic-probe",
+]
+
+[[package]]
 name = "aligned"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -428,6 +444,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "embassy-net-driver-channel"
+version = "0.4.0"
+source = "git+https://github.com/embassy-rs/embassy?rev=1b2965aa59d709c3218600e3be304e7bc23b8b8c#1b2965aa59d709c3218600e3be304e7bc23b8b8c"
+dependencies = [
+ "embassy-sync",
+ "xarxa-driver",
+]
+
+[[package]]
 name = "embassy-ptp-driver"
 version = "0.1.0"
 source = "git+https://github.com/embassy-rs/embassy?rev=1b2965aa59d709c3218600e3be304e7bc23b8b8c#1b2965aa59d709c3218600e3be304e7bc23b8b8c"
@@ -523,6 +548,26 @@ source = "git+https://github.com/embassy-rs/embassy?rev=1b2965aa59d709c3218600e3
 dependencies = [
  "embassy-executor-timer-queue",
  "heapless",
+]
+
+[[package]]
+name = "embassy-usb"
+version = "0.6.0"
+source = "git+https://github.com/embassy-rs/embassy?rev=1b2965aa59d709c3218600e3be304e7bc23b8b8c#1b2965aa59d709c3218600e3be304e7bc23b8b8c"
+dependencies = [
+ "aligned",
+ "bitflags 2.13.2",
+ "block-device-driver",
+ "defmt",
+ "document-features",
+ "embassy-futures",
+ "embassy-net-driver-channel",
+ "embassy-sync",
+ "embassy-time",
+ "embassy-usb-driver",
+ "embedded-io-async",
+ "heapless",
+ "portable-atomic",
 ]
 
 [[package]]
@@ -685,6 +730,7 @@ version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "411fdef4df93751117bd9ef8caa0e7f99c65dafec5bd84313eb8e2fdd75e32f2"
 dependencies = [
+ "defmt",
  "hash32",
  "stable_deref_trait",
 ]
