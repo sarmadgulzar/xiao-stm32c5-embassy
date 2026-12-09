@@ -18,6 +18,6 @@ panic-probe.workspace = true
 cortex-m.workspace = true
 cortex-m-rt.workspace = true
 
-ssd1306.workspace = true
 embedded-graphics.workspace = true
 heapless.workspace = true
+xiao-board.workspace = true

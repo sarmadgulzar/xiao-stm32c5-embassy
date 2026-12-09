@@ -9,35 +9,23 @@ use embassy_futures::join::join;
 use embassy_stm32::gpio::{Level, Output, OutputType, Speed};
 use embassy_stm32::i2c::{self, I2c};
 use embassy_stm32::mode::Blocking;
-use embassy_stm32::pac::crs::vals::Syncsrc;
-use embassy_stm32::pac::{CRS, RCC};
-use embassy_stm32::peripherals::{TIM2, USB};
+use embassy_stm32::peripherals::TIM2;
 use embassy_stm32::rng::Rng;
 use embassy_stm32::time::Hertz;
 use embassy_stm32::timer::simple_pwm::{PwmPin, SimplePwm};
 use embassy_stm32::usb::Driver;
-use embassy_stm32::{Config, bind_interrupts, peripherals, usb};
+use embassy_stm32::{bind_interrupts, peripherals, usb};
 use embassy_time::{Instant, Timer};
 use embassy_usb::Builder;
 use embassy_usb::class::cdc_acm::device::{CdcAcmClass, Config as CdcAcmConfig, State};
-use embassy_usb::driver::EndpointError;
-use heapless::{String, Vec};
+use heapless::String;
+use xiao_board::imu::{Imu, Rate};
+use xiao_board::usb::{self as xiao_usb, Disconnected, LineReader, Serial, send};
 use {defmt_rtt as _, panic_probe as _};
 
 bind_interrupts!(struct Irqs {
     USB_DRD_FS => usb::InterruptHandler<peripherals::USB>;
 });
-
-/// The serial port, as seen from this side
-type Serial<'d> = CdcAcmClass<'d, Driver<'d, USB>>;
-
-/// The LSM6DS3TR-C on the XIAO, as in 13-imu-level
-const IMU_ADDR: u8 = 0x6A;
-const WHO_AM_I: u8 = 0x0F;
-const CTRL1_XL: u8 = 0x10;
-const CTRL3_C: u8 = 0x12;
-const OUTX_L_XL: u8 = 0x28;
-const G_PER_COUNT: f32 = 0.061 / 1000.0;
 
 const HELP: &str = "\
 Commands:
@@ -55,35 +43,21 @@ struct Board<'d> {
     led: Output<'d>,
     buzzer: SimplePwm<'d, TIM2>,
     rng: Rng<'d, Blocking>,
-    imu: I2c<'d, Blocking, i2c::Master>,
+    imu: Imu,
 }
 
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
     // 48 MHz for USB and the RNG from the internal oscillator / 3, kept
-    // accurate by the CRS (same as the USB keyboard and air mouse)
-    let mut config = Config::default();
-    config.rcc.mux.clk48sel = embassy_stm32::rcc::mux::Clksel::Hsidiv3;
-    let p = embassy_stm32::init(config);
+    // accurate by the CRS (same as the air mouse)
+    let p = embassy_stm32::init(xiao_usb::config());
+    xiao_usb::start_crs();
 
-    RCC.apb1lenr().modify(|w| w.set_crsen(true));
-    CRS.cfgr().modify(|w| w.set_syncsrc(Syncsrc::Usb));
-    CRS.cr().modify(|w| {
-        w.set_autotrimen(true);
-        w.set_cen(true);
-    });
-
-    // IMU on I2C2 (PB3/PB4), with the AF9 fix from 13-imu-level
+    // IMU on I2C2 (PB3/PB4)
     let mut imu_config = i2c::Config::default();
     imu_config.frequency = Hertz::khz(400);
-    let mut imu = I2c::new_blocking(p.I2C2, p.PB3, p.PB4, imu_config);
-    embassy_stm32::pac::GPIOB.afr(0).modify(|w| {
-        w.set_afr(3, 9);
-        w.set_afr(4, 9);
-    });
-    assert_eq!(read_reg(&mut imu, WHO_AM_I), 0x6A, "IMU not found on I2C2");
-    write_reg(&mut imu, CTRL3_C, 0x44); // whole readings, auto-increment
-    write_reg(&mut imu, CTRL1_XL, 0x40); // 104 readings/s, ±2 g
+    let mut imu = Imu::new(I2c::new_blocking(p.I2C2, p.PB3, p.PB4, imu_config));
+    imu.enable_accelerometer(Rate::Hz104);
 
     // Buzzer on PA3 = TIM2 channel 4, as in 06-pwm-melody
     let mut buzzer = SimplePwm::new(
@@ -144,57 +118,18 @@ async fn main(_spawner: Spawner) {
     join(usb.run(), shell).await;
 }
 
-/// Ends the shell when the USB connection goes away
-struct Disconnected;
-
-impl From<EndpointError> for Disconnected {
-    fn from(_: EndpointError) -> Self {
-        Disconnected
-    }
-}
-
-/// Read characters, echo them, and run each line when Enter is pressed
+/// Read lines (the reader echoes them and handles backspace) and run each
+/// one when Enter is pressed
 async fn run_shell(serial: &mut Serial<'_>, board: &mut Board<'_>) -> Result<(), Disconnected> {
-    send(serial, "\r\nXIAO STM32C5 shell. Type 'help'.\r\n> ").await?;
+    send(serial, "\nXIAO STM32C5 shell. Type 'help'.\n> ").await?;
 
-    let mut line: Vec<u8, 64> = Vec::new();
-    let mut packet = [0u8; 64];
-
+    let mut reader = LineReader::new();
     loop {
-        // USB delivers whatever arrived, up to 64 bytes. A terminal usually
-        // sends one keypress at a time, but a paste can be many at once.
-        let n = serial.read_packet(&mut packet).await?;
-
-        for &byte in &packet[..n] {
-            match byte {
-                // Enter: terminals send \r, some \n, some both
-                b'\r' | b'\n' => {
-                    send(serial, "\r\n").await?;
-                    if !line.is_empty() {
-                        let text = core::str::from_utf8(&line).unwrap_or("");
-                        run_command(serial, board, text).await?;
-                        line.clear();
-                    }
-                    send(serial, "> ").await?;
-                }
-                // Backspace (terminals send 0x7F or 0x08): drop the last
-                // character, and erase it on screen by going back, printing
-                // a space over it, and going back again
-                0x7F | 0x08 => {
-                    if line.pop().is_some() {
-                        send(serial, "\x08 \x08").await?;
-                    }
-                }
-                // Printable characters: keep and echo them. Terminals don't
-                // show what you type by themselves; the device echoes it.
-                b' '..=b'~' => {
-                    if line.push(byte).is_ok() {
-                        serial.write_packet(&[byte]).await?;
-                    }
-                }
-                _ => {} // ignore other control characters
-            }
+        let line = reader.read_line(serial).await?;
+        if !line.is_empty() {
+            run_command(serial, board, line).await?;
         }
+        send(serial, "> ").await?;
     }
 }
 
@@ -208,13 +143,8 @@ async fn run_command(
     let mut reply: String<128> = String::new();
 
     match (words.next(), words.next()) {
-        (Some("help"), _) => {
-            // The help text uses \n; terminals need \r\n
-            for text_line in HELP.lines() {
-                send(serial, text_line).await?;
-                send(serial, "\r\n").await?;
-            }
-        }
+        // `send` turns each \n into the \r\n terminals need
+        (Some("help"), _) => send(serial, HELP).await?,
         (Some("led"), Some("on")) => board.led.set_low(),
         (Some("led"), Some("off")) => board.led.set_high(),
         (Some("led"), Some("toggle")) => board.led.toggle(),
@@ -225,51 +155,20 @@ async fn run_command(
         }
         (Some("roll"), _) => {
             let face = board.rng.blocking_next_u32() % 6 + 1;
-            write!(reply, "You rolled a {}\r\n", face).unwrap();
+            writeln!(reply, "You rolled a {}", face).unwrap();
         }
         (Some("tilt"), _) => {
-            let (x, y) = read_tilt(&mut board.imu);
-            write!(reply, "x {:+.2} g, y {:+.2} g\r\n", x, y).unwrap();
+            let (x, y) = board.imu.tilt();
+            writeln!(reply, "x {:+.2} g, y {:+.2} g", x, y).unwrap();
         }
         (Some("uptime"), _) => {
             let secs = Instant::now().as_secs();
-            write!(reply, "Up {} min {} s\r\n", secs / 60, secs % 60).unwrap();
+            writeln!(reply, "Up {} min {} s", secs / 60, secs % 60).unwrap();
         }
         _ => {
-            write!(reply, "Unknown command '{}'. Type 'help'.\r\n", line).unwrap();
+            writeln!(reply, "Unknown command '{}'. Type 'help'.", line).unwrap();
         }
     }
 
     send(serial, &reply).await
-}
-
-/// Send a string in pieces. Each USB packet holds at most 64 bytes, and a
-/// packet of exactly 64 tells the computer "more is coming", so stick to
-/// 32-byte pieces to keep things simple.
-async fn send(serial: &mut Serial<'_>, text: &str) -> Result<(), Disconnected> {
-    for chunk in text.as_bytes().chunks(32) {
-        serial.write_packet(chunk).await?;
-    }
-    Ok(())
-}
-
-/// Tilt in g with x to the right and y downward (same mapping as 13 and 14)
-fn read_tilt(imu: &mut I2c<'_, Blocking, i2c::Master>) -> (f32, f32) {
-    let mut raw = [0u8; 6];
-    imu.blocking_write_read(IMU_ADDR, &[OUTX_L_XL], &mut raw)
-        .expect("IMU read failed");
-    let axis = |i: usize| i16::from_le_bytes([raw[i], raw[i + 1]]) as f32 * G_PER_COUNT;
-    (axis(2), axis(0))
-}
-
-fn read_reg(imu: &mut I2c<'_, Blocking, i2c::Master>, reg: u8) -> u8 {
-    let mut value = [0u8; 1];
-    imu.blocking_write_read(IMU_ADDR, &[reg], &mut value)
-        .expect("IMU did not respond at 0x6A on I2C2 (PB3/PB4)");
-    value[0]
-}
-
-fn write_reg(imu: &mut I2c<'_, Blocking, i2c::Master>, reg: u8, value: u8) {
-    imu.blocking_write(IMU_ADDR, &[reg, value])
-        .expect("IMU did not respond at 0x6A on I2C2 (PB3/PB4)");
 }

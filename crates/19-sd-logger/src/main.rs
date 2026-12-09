@@ -9,7 +9,6 @@ use embassy_futures::select::{Either, select};
 use embassy_stm32::exti::{self, ExtiInput};
 use embassy_stm32::gpio::{Level, Output, Pull, Speed};
 use embassy_stm32::i2c::{self, I2c};
-use embassy_stm32::mode::Blocking;
 use embassy_stm32::spi::{self, Spi};
 use embassy_stm32::time::Hertz;
 use embassy_stm32::{bind_interrupts, peripherals};
@@ -22,30 +21,13 @@ use embedded_graphics::text::{Alignment, Baseline, Text, TextStyleBuilder};
 use embedded_hal_bus::spi::ExclusiveDevice;
 use embedded_sdmmc::{Mode, SdCard, TimeSource, Timestamp, VolumeIdx, VolumeManager};
 use heapless::String;
-use ssd1306::Ssd1306;
-use ssd1306::mode::BufferedGraphicsMode;
-use ssd1306::prelude::*;
+use xiao_board::imu::{Imu, Rate};
+use xiao_board::oled::{self, Display};
 use {defmt_rtt as _, panic_probe as _};
 
 bind_interrupts!(struct Irqs {
     EXTI1 => exti::InterruptHandler<peripherals::EXTI1>;
 });
-
-/// The full display type, spelled out once (as in 12-dice)
-type Display = Ssd1306<
-    I2CInterface<I2c<'static, Blocking, i2c::Master>>,
-    DisplaySize128x64,
-    BufferedGraphicsMode<DisplaySize128x64>,
->;
-
-type Imu = I2c<'static, Blocking, i2c::Master>;
-
-/// The LSM6DS3TR-C accelerometer/gyroscope soldered on the XIAO itself
-const IMU_ADDR: u8 = 0x6A;
-const WHO_AM_I: u8 = 0x0F; // always reads 0x6A on this chip
-const CTRL1_XL: u8 = 0x10; // accelerometer speed and range
-const CTRL3_C: u8 = 0x12; // general settings
-const OUT_TEMP_L: u8 = 0x20; // first of 2 bytes: temperature
 
 /// How often to take (and log) a reading
 const LOG_EVERY: Duration = Duration::from_secs(2);
@@ -72,32 +54,15 @@ async fn main(_spawner: Spawner) {
     let mut config = i2c::Config::default();
     config.frequency = Hertz::khz(400);
     let i2c = I2c::new_blocking(p.I2C1, p.PB6, p.PB7, config);
-    let interface = I2CInterface::new(i2c, 0x3C, 0x40);
-    let mut display = Ssd1306::new(interface, DisplaySize128x64, DisplayRotation::Rotate0)
-        .into_buffered_graphics_mode();
-    display
-        .init()
-        .expect("OLED did not respond at 0x3C on I2C1 (PB6/PB7)");
+    let mut display = oled::new(i2c);
 
-    // IMU on I2C2 (PB3/PB4), as in 13-imu-level, including the fix for
-    // Embassy's wrong alternate function number for these pins
+    // IMU on I2C2 (PB3/PB4). Its temperature sensor only runs while the
+    // accelerometer or gyro is on, so turn the accelerometer on at its
+    // slowest speed, which is plenty for temperature.
     let mut imu_config = i2c::Config::default();
     imu_config.frequency = Hertz::khz(400);
-    let mut imu = I2c::new_blocking(p.I2C2, p.PB3, p.PB4, imu_config);
-    embassy_stm32::pac::GPIOB.afr(0).modify(|w| {
-        w.set_afr(3, 9);
-        w.set_afr(4, 9);
-    });
-    let id = read_reg(&mut imu, WHO_AM_I);
-    assert_eq!(id, 0x6A, "unexpected IMU at 0x6A on I2C2 (PB3/PB4)");
-
-    // CTRL3_C = 0x44: BDU (bit 6) keeps the two temperature bytes from
-    // coming from different readings; IF_INC (bit 2) lets one read get both.
-    write_reg(&mut imu, CTRL3_C, 0x44);
-    // The temperature sensor only runs while the accelerometer or gyro is
-    // on. CTRL1_XL = 0x10 turns the accelerometer on at its slowest normal
-    // speed (12.5 readings per second), which is plenty for temperature.
-    write_reg(&mut imu, CTRL1_XL, 0x10);
+    let mut imu = Imu::new(I2c::new_blocking(p.I2C2, p.PB3, p.PB4, imu_config));
+    imu.enable_accelerometer(Rate::Hz12_5);
 
     let mut button = ExtiInput::new_async(p.PA1, p.EXTI1, Pull::Up, Irqs);
 
@@ -195,12 +160,14 @@ async fn main(_spawner: Spawner) {
             }
         }
 
-        let celsius = read_temperature(&mut imu);
+        // The IMU's own temperature. It isn't calibrated (this board reads
+        // about 9 °C indoors), but the point of this example is the SD card.
+        let celsius = imu.temperature();
         let seconds = start.elapsed().as_secs();
 
         if logging {
             let mut line: String<32> = String::new();
-            write!(line, "{},{:.2}\n", seconds, celsius).unwrap();
+            writeln!(line, "{},{:.2}", seconds, celsius).unwrap();
             if let Err(e) = file.write(line.as_bytes()) {
                 error!("Write failed: {:?}", e);
                 fail(&mut display, "Write failed").await
@@ -228,19 +195,6 @@ async fn main(_spawner: Spawner) {
         };
         draw(&mut display, &name, &temp_text, &status, hint);
     }
-}
-
-/// The IMU's temperature: a signed 16-bit number where 0 means 25 °C and
-/// every 256 counts is one degree. It measures the IMU chip itself, and
-/// it isn't calibrated: the datasheet allows it to be off by up to ±15 °C
-/// (this board reads about 9 °C indoors). Fine for watching changes, not
-/// for absolute readings, but the point of this example is the SD card.
-fn read_temperature(imu: &mut Imu) -> f32 {
-    let mut bytes = [0u8; 2];
-    imu.blocking_write_read(IMU_ADDR, &[OUT_TEMP_L], &mut bytes)
-        .expect("IMU did not respond at 0x6A on I2C2 (PB3/PB4)");
-    let raw = i16::from_le_bytes(bytes);
-    25.0 + raw as f32 / 256.0
 }
 
 /// File name, big temperature, and two lines of status
@@ -272,16 +226,4 @@ fn draw(display: &mut Display, line1: &str, big_text: &str, line3: &str, line4: 
 async fn fail(display: &mut Display, message: &str) -> ! {
     draw(display, "SD card error", "", message, "Check card, reset");
     core::future::pending().await
-}
-
-fn read_reg(imu: &mut Imu, reg: u8) -> u8 {
-    let mut value = [0u8; 1];
-    imu.blocking_write_read(IMU_ADDR, &[reg], &mut value)
-        .expect("IMU did not respond at 0x6A on I2C2 (PB3/PB4)");
-    value[0]
-}
-
-fn write_reg(imu: &mut Imu, reg: u8, value: u8) {
-    imu.blocking_write(IMU_ADDR, &[reg, value])
-        .expect("IMU did not respond at 0x6A on I2C2 (PB3/PB4)");
 }

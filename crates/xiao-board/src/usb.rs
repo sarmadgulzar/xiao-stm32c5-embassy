@@ -20,8 +20,10 @@ pub fn config() -> embassy_stm32::Config {
 
 /// Keep the 48 MHz clock accurate enough for USB.
 ///
-/// The XIAO has no crystal, and the internal oscillator alone is only
-/// accurate to about 1%, against the 0.25% USB needs. The CRS (clock
+/// The clocks here run from the chip's internal oscillator, which alone is
+/// only accurate to about 1%, against the 0.25% USB needs. (Seeed's wiki
+/// says the board also has an external crystal, but these examples don't
+/// set it up yet.) The CRS (clock
 /// recovery system) fixes that: it measures the oscillator against the
 /// 1 ms start-of-frame packets the computer sends, and trims it to match.
 /// Embassy leaves the CRS out on this chip, so set its registers directly.

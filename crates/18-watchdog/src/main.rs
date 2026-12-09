@@ -7,7 +7,6 @@ use embassy_futures::select::{Either, select};
 use embassy_stm32::exti::{self, ExtiInput};
 use embassy_stm32::gpio::{Level, Output, Pull, Speed};
 use embassy_stm32::i2c::{self, I2c};
-use embassy_stm32::mode::Blocking;
 use embassy_stm32::pac::{PWR, RCC, TAMP};
 use embassy_stm32::time::Hertz;
 use embassy_stm32::wdg::IndependentWatchdog;
@@ -18,21 +17,12 @@ use embedded_graphics::mono_font::ascii::{FONT_6X10, FONT_10X20};
 use embedded_graphics::pixelcolor::BinaryColor;
 use embedded_graphics::prelude::*;
 use embedded_graphics::text::{Alignment, Baseline, Text, TextStyleBuilder};
-use ssd1306::Ssd1306;
-use ssd1306::mode::BufferedGraphicsMode;
-use ssd1306::prelude::*;
+use xiao_board::oled::{self, Display};
 use {defmt_rtt as _, panic_probe as _};
 
 bind_interrupts!(struct Irqs {
     EXTI1 => exti::InterruptHandler<peripherals::EXTI1>;
 });
-
-/// The full display type, spelled out once (as in 12-dice)
-type Display = Ssd1306<
-    I2CInterface<I2c<'static, Blocking, i2c::Master>>,
-    DisplaySize128x64,
-    BufferedGraphicsMode<DisplaySize128x64>,
->;
 
 /// If the watchdog isn't petted for this long, it resets the chip
 const TIMEOUT_US: u32 = 1_000_000;
@@ -58,12 +48,7 @@ async fn main(_spawner: Spawner) {
     let mut config = i2c::Config::default();
     config.frequency = Hertz::khz(400);
     let i2c = I2c::new_blocking(p.I2C1, p.PB6, p.PB7, config);
-    let interface = I2CInterface::new(i2c, 0x3C, 0x40);
-    let mut display = Ssd1306::new(interface, DisplaySize128x64, DisplayRotation::Rotate0)
-        .into_buffered_graphics_mode();
-    display
-        .init()
-        .expect("OLED did not respond at 0x3C on I2C1 (PB6/PB7)");
+    let mut display = oled::new(i2c);
 
     let mut led = Output::new(p.PB12, Level::High, Speed::Low);
     let mut button = ExtiInput::new_async(p.PA1, p.EXTI1, Pull::Up, Irqs);

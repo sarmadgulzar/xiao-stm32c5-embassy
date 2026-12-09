@@ -18,8 +18,7 @@ use embedded_graphics::pixelcolor::BinaryColor;
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{Circle, PrimitiveStyle, Rectangle};
 use embedded_graphics::text::{Baseline, Text};
-use ssd1306::prelude::*;
-use ssd1306::Ssd1306;
+use xiao_board::oled;
 use {defmt_rtt as _, panic_probe as _};
 
 bind_interrupts!(struct Irqs {
@@ -63,14 +62,7 @@ async fn main(spawner: Spawner) {
     let mut config = i2c::Config::default();
     config.frequency = Hertz::khz(400);
     let i2c = I2c::new_blocking(p.I2C1, p.PB6, p.PB7, config);
-    // The display listens at I2C address 0x3C. Every data write starts with
-    // the control byte 0x40, which tells it pixel data follows (not a command).
-    let interface = I2CInterface::new(i2c, 0x3C, 0x40);
-    let mut display = Ssd1306::new(interface, DisplaySize128x64, DisplayRotation::Rotate0)
-        .into_buffered_graphics_mode();
-    display
-        .init()
-        .expect("OLED did not respond at 0x3C on I2C1 (PB6/PB7)");
+    let mut display = oled::new(i2c);
 
     // Button on D1 = PA1, pressed pulls it low
     let button = ExtiInput::new_async(p.PA1, p.EXTI1, Pull::Up, Irqs);
@@ -131,7 +123,7 @@ async fn main(spawner: Spawner) {
         // log the cost every 150 frames (about 5 s) to see how much of each
         // 33 ms frame it uses
         frames += 1;
-        if frames % 150 == 0 {
+        if frames.is_multiple_of(150) {
             info!("Drawing a frame took {} ms", start.elapsed().as_millis());
         }
 

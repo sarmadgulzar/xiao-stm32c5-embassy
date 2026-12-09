@@ -43,7 +43,7 @@ const T: u64 = 83; // sixteenth-note triplet (three in the time of an eighth)
 /// A note is (frequency in Hz, length in ms)
 type Note = (u32, u64);
 
-/// Qaumi Taranah, the national anthem of Pakistan. Music by Ahmed Ghulamali
+/// The national anthem of Pakistan. Music by Ahmed Ghulamali
 /// Chagla (1949). Melody line transcribed from the voice and piano score
 /// typeset by Johan Schoone on cantorion.org (CC BY-SA 3.0). One bar per row.
 #[rustfmt::skip]
@@ -103,7 +103,7 @@ async fn main(_spawner: Spawner) {
 
     loop {
         button.wait_for_falling_edge().await;
-        info!("Playing Qaumi Taranah");
+        info!("Playing the national anthem of Pakistan");
         play(&mut pwm, ANTHEM).await;
         info!("Done");
     }

@@ -5,6 +5,7 @@ use core::fmt::Write;
 
 use defmt::info;
 use embassy_executor::Spawner;
+use embassy_stm32::Config;
 use embassy_stm32::gpio::{Input, OutputType, Pull};
 use embassy_stm32::i2c::{self, I2c};
 use embassy_stm32::mode::Blocking;
@@ -12,7 +13,6 @@ use embassy_stm32::rcc::mux::Clksel;
 use embassy_stm32::rng::Rng;
 use embassy_stm32::time::Hertz;
 use embassy_stm32::timer::simple_pwm::{PwmPin, SimplePwm};
-use embassy_stm32::Config;
 use embassy_time::{Duration, Instant, Ticker, Timer};
 use embedded_graphics::mono_font::MonoTextStyle;
 use embedded_graphics::mono_font::ascii::{FONT_6X10, FONT_10X20};
@@ -21,17 +21,9 @@ use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{Circle, PrimitiveStyle, Rectangle};
 use embedded_graphics::text::{Alignment, Baseline, Text, TextStyleBuilder};
 use heapless::String;
-use ssd1306::Ssd1306;
-use ssd1306::prelude::*;
+use xiao_board::imu::{Imu, Rate};
+use xiao_board::oled;
 use {defmt_rtt as _, panic_probe as _};
-
-/// The LSM6DS3TR-C on the XIAO, as in 13-imu-level
-const IMU_ADDR: u8 = 0x6A;
-const WHO_AM_I: u8 = 0x0F;
-const CTRL1_XL: u8 = 0x10;
-const CTRL3_C: u8 = 0x12;
-const OUTX_L_XL: u8 = 0x28;
-const G_PER_COUNT: f32 = 0.061 / 1000.0;
 
 /// The playing field: everything below the 10-pixel score bar
 const FIELD_TOP: f32 = 11.0;
@@ -53,8 +45,6 @@ const BOUNCE: f32 = 0.5;
 const ROUND: Duration = Duration::from_secs(30);
 const FRAME: Duration = Duration::from_millis(33);
 
-type Imu<'d> = I2c<'d, Blocking, i2c::Master>;
-
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
     // 48 MHz for the RNG (see 12-dice)
@@ -68,24 +58,13 @@ async fn main(_spawner: Spawner) {
     let mut oled_config = i2c::Config::default();
     oled_config.frequency = Hertz::khz(400);
     let oled_i2c = I2c::new_blocking(p.I2C1, p.PB6, p.PB7, oled_config);
-    let interface = I2CInterface::new(oled_i2c, 0x3C, 0x40);
-    let mut display = Ssd1306::new(interface, DisplaySize128x64, DisplayRotation::Rotate0)
-        .into_buffered_graphics_mode();
-    display
-        .init()
-        .expect("OLED did not respond at 0x3C on I2C1 (PB6/PB7)");
+    let mut display = oled::new(oled_i2c);
 
-    // IMU on I2C2 (PB3/PB4), with the AF9 fix from 13-imu-level
+    // IMU on I2C2 (PB3/PB4)
     let mut imu_config = i2c::Config::default();
     imu_config.frequency = Hertz::khz(400);
-    let mut imu = I2c::new_blocking(p.I2C2, p.PB3, p.PB4, imu_config);
-    embassy_stm32::pac::GPIOB.afr(0).modify(|w| {
-        w.set_afr(3, 9);
-        w.set_afr(4, 9);
-    });
-    assert_eq!(read_reg(&mut imu, WHO_AM_I), 0x6A, "IMU not found on I2C2");
-    write_reg(&mut imu, CTRL3_C, 0x44); // whole readings, auto-increment
-    write_reg(&mut imu, CTRL1_XL, 0x40); // 104 readings/s, ±2 g
+    let mut imu = Imu::new(I2c::new_blocking(p.I2C2, p.PB3, p.PB4, imu_config));
+    imu.enable_accelerometer(Rate::Hz104);
 
     // Buzzer on PA3 = TIM2 channel 4, as in 06-pwm-melody
     let mut buzzer = SimplePwm::new(
@@ -115,7 +94,7 @@ async fn main(_spawner: Spawner) {
     Timer::after_millis(200).await;
     let (mut zero_x, mut zero_y) = (0.0, 0.0);
     for _ in 0..32 {
-        let (x, y) = read_tilt(&mut imu);
+        let (x, y) = imu.tilt();
         zero_x += x / 32.0;
         zero_y += y / 32.0;
         Timer::after_millis(10).await;
@@ -136,7 +115,7 @@ async fn main(_spawner: Spawner) {
 
         while Instant::now() < end {
             // Tilt speeds the marble up in that direction...
-            let (tx, ty) = read_tilt(&mut imu);
+            let (tx, ty) = imu.tilt();
             vx += (tx - zero_x) * PUSH;
             vy += (ty - zero_y) * PUSH;
             // ...friction slows it down a little every frame...
@@ -263,25 +242,4 @@ fn random_spot(rng: &mut Rng<'_, Blocking>) -> (f32, f32) {
     let fx = rng.blocking_next_u32() as f32 / u32::MAX as f32;
     let fy = rng.blocking_next_u32() as f32 / u32::MAX as f32;
     (FIELD_LEFT + margin + fx * w, FIELD_TOP + margin + fy * h)
-}
-
-/// Tilt in g with x to the right and y downward (same mapping as 13)
-fn read_tilt(imu: &mut Imu<'_>) -> (f32, f32) {
-    let mut raw = [0u8; 6];
-    imu.blocking_write_read(IMU_ADDR, &[OUTX_L_XL], &mut raw)
-        .expect("IMU read failed");
-    let axis = |i: usize| i16::from_le_bytes([raw[i], raw[i + 1]]) as f32 * G_PER_COUNT;
-    (axis(2), axis(0))
-}
-
-fn read_reg(imu: &mut Imu<'_>, reg: u8) -> u8 {
-    let mut value = [0u8; 1];
-    imu.blocking_write_read(IMU_ADDR, &[reg], &mut value)
-        .expect("IMU did not respond at 0x6A on I2C2 (PB3/PB4)");
-    value[0]
-}
-
-fn write_reg(imu: &mut Imu<'_>, reg: u8, value: u8) {
-    imu.blocking_write(IMU_ADDR, &[reg, value])
-        .expect("IMU did not respond at 0x6A on I2C2 (PB3/PB4)");
 }

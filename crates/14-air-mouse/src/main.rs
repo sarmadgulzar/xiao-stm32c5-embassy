@@ -6,29 +6,20 @@ use embassy_executor::Spawner;
 use embassy_futures::join::join;
 use embassy_stm32::gpio::{Input, Pull};
 use embassy_stm32::i2c::{self, I2c};
-use embassy_stm32::mode::Blocking;
-use embassy_stm32::pac::crs::vals::Syncsrc;
-use embassy_stm32::pac::{CRS, RCC};
 use embassy_stm32::time::Hertz;
 use embassy_stm32::usb::Driver;
-use embassy_stm32::{Config, bind_interrupts, peripherals, usb};
+use embassy_stm32::{bind_interrupts, peripherals, usb};
 use embassy_time::{Duration, Ticker, Timer};
 use embassy_usb::Builder;
 use embassy_usb::class::hid::device::{Config as HidConfig, HidWriter, State};
 use embassy_usb::class::hid::{HidBootProtocol, HidSubclass, MouseReport};
+use xiao_board::imu::{Imu, Rate};
+use xiao_board::usb as xiao_usb;
 use {defmt_rtt as _, panic_probe as _};
 
 bind_interrupts!(struct Irqs {
     USB_DRD_FS => usb::InterruptHandler<peripherals::USB>;
 });
-
-/// The LSM6DS3TR-C on the XIAO, as in 13-imu-level
-const IMU_ADDR: u8 = 0x6A;
-const WHO_AM_I: u8 = 0x0F;
-const CTRL1_XL: u8 = 0x10;
-const CTRL3_C: u8 = 0x12;
-const OUTX_L_XL: u8 = 0x28;
-const G_PER_COUNT: f32 = 0.061 / 1000.0;
 
 /// How often to send a mouse report: 100 times a second
 const REPORT_EVERY: Duration = Duration::from_millis(10);
@@ -43,39 +34,19 @@ const DEAD_ZONE_G: f32 = 0.05;
 const MAX_SPEED: f32 = 20.0;
 const FULL_TILT_G: f32 = 0.5;
 
-type Imu<'d> = I2c<'d, Blocking, i2c::Master>;
-
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
-    // USB needs a 48 MHz clock; the XIAO has no crystal, so use the internal
-    // oscillator / 3, kept accurate by the CRS below (same as the USB
-    // keyboard example)
-    let mut config = Config::default();
-    config.rcc.mux.clk48sel = embassy_stm32::rcc::mux::Clksel::Hsidiv3;
-    let p = embassy_stm32::init(config);
+    // USB needs a 48 MHz clock: the internal oscillator / 3, kept accurate
+    // by the CRS trimming it against the computer's USB packets. See
+    // `xiao_board::usb` for the details.
+    let p = embassy_stm32::init(xiao_usb::config());
+    xiao_usb::start_crs();
 
-    // The internal oscillator is only accurate to about 1%, but USB needs
-    // 0.25%. The clock recovery system (CRS) trims it against the packets
-    // the computer sends every millisecond. Embassy has no CRS driver for
-    // the C5 yet, so turn it on through the registers.
-    RCC.apb1lenr().modify(|w| w.set_crsen(true));
-    CRS.cfgr().modify(|w| w.set_syncsrc(Syncsrc::Usb));
-    CRS.cr().modify(|w| {
-        w.set_autotrimen(true);
-        w.set_cen(true);
-    });
-
-    // IMU on I2C2: SCL = PB3, SDA = PB4, with the AF9 fix from 13-imu-level
+    // IMU on I2C2: SCL = PB3, SDA = PB4
     let mut imu_config = i2c::Config::default();
     imu_config.frequency = Hertz::khz(400);
-    let mut imu = I2c::new_blocking(p.I2C2, p.PB3, p.PB4, imu_config);
-    embassy_stm32::pac::GPIOB.afr(0).modify(|w| {
-        w.set_afr(3, 9);
-        w.set_afr(4, 9);
-    });
-    assert_eq!(read_reg(&mut imu, WHO_AM_I), 0x6A, "IMU not found on I2C2");
-    write_reg(&mut imu, CTRL3_C, 0x44); // whole readings, auto-increment
-    write_reg(&mut imu, CTRL1_XL, 0x40); // 104 readings/s, ±2 g
+    let mut imu = Imu::new(I2c::new_blocking(p.I2C2, p.PB3, p.PB4, imu_config));
+    imu.enable_accelerometer(Rate::Hz104);
 
     // The button is the left mouse button. Reading its level every report
     // (100 times a second) is simpler than an interrupt here, and the 10 ms
@@ -128,7 +99,7 @@ async fn main(_spawner: Spawner) {
         Timer::after_millis(200).await; // let the first readings settle
         let (mut zero_x, mut zero_y) = (0.0, 0.0);
         for _ in 0..32 {
-            let (x, y) = read_tilt(&mut imu);
+            let (x, y) = imu.tilt();
             zero_x += x / 32.0;
             zero_y += y / 32.0;
             Timer::after_millis(10).await;
@@ -145,7 +116,7 @@ async fn main(_spawner: Spawner) {
         let mut ticker = Ticker::every(REPORT_EVERY);
 
         loop {
-            let (x, y) = read_tilt(&mut imu);
+            let (x, y) = imu.tilt();
             carry_x += speed(x - zero_x);
             carry_y += speed(y - zero_y);
 
@@ -156,7 +127,11 @@ async fn main(_spawner: Spawner) {
             carry_y -= dy as f32;
 
             let report = MouseReport {
-                buttons: if button.is_low() { MouseReport::BUTTON_LEFT } else { 0 },
+                buttons: if button.is_low() {
+                    MouseReport::BUTTON_LEFT
+                } else {
+                    0
+                },
                 x: dx,
                 y: dy,
                 wheel: 0,
@@ -183,28 +158,4 @@ fn speed(tilt: f32) -> f32 {
     let fraction = past_dead_zone / FULL_TILT_G;
     let magnitude = MAX_SPEED * fraction * fraction;
     if tilt < 0.0 { -magnitude } else { magnitude }
-}
-
-/// Read the tilt in g, with axes matching the screen (and the mouse): x
-/// grows to the right, y grows downward. Same mapping as 13-imu-level:
-/// the IMU's X and Y are swapped relative to the board's layout.
-fn read_tilt(imu: &mut Imu<'_>) -> (f32, f32) {
-    let mut raw = [0u8; 6];
-    imu.blocking_write_read(IMU_ADDR, &[OUTX_L_XL], &mut raw)
-        .expect("IMU read failed");
-    let axis = |i: usize| i16::from_le_bytes([raw[i], raw[i + 1]]) as f32 * G_PER_COUNT;
-    let (imu_x, imu_y) = (axis(0), axis(2));
-    (imu_y, imu_x)
-}
-
-fn read_reg(imu: &mut Imu<'_>, reg: u8) -> u8 {
-    let mut value = [0u8; 1];
-    imu.blocking_write_read(IMU_ADDR, &[reg], &mut value)
-        .expect("IMU did not respond at 0x6A on I2C2 (PB3/PB4)");
-    value[0]
-}
-
-fn write_reg(imu: &mut Imu<'_>, reg: u8, value: u8) {
-    imu.blocking_write(IMU_ADDR, &[reg, value])
-        .expect("IMU did not respond at 0x6A on I2C2 (PB3/PB4)");
 }

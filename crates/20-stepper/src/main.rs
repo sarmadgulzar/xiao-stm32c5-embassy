@@ -42,6 +42,9 @@ static STATUS: MotorStatus = MotorStatus::new();
 /// interrupt.
 static MOTOR_EXECUTOR: InterruptExecutor = InterruptExecutor::new();
 
+// Interrupt handlers must be named exactly after their interrupt, in
+// capitals, so silence the usual snake_case naming lint
+#[allow(non_snake_case)]
 #[interrupt]
 unsafe fn UART4() {
     unsafe { MOTOR_EXECUTOR.on_interrupt() }

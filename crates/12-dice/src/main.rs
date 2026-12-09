@@ -17,22 +17,12 @@ use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{
     Circle, CornerRadii, PrimitiveStyle, Rectangle, RoundedRectangle,
 };
-use ssd1306::Ssd1306;
-use ssd1306::mode::BufferedGraphicsMode;
-use ssd1306::prelude::*;
+use xiao_board::oled::{self, Display};
 use {defmt_rtt as _, panic_probe as _};
 
 bind_interrupts!(struct Irqs {
     EXTI1 => exti::InterruptHandler<peripherals::EXTI1>;
 });
-
-/// The full display type, spelled out once: an SSD1306 on blocking I2C,
-/// 128x64, with a RAM buffer to draw into
-type Display = Ssd1306<
-    I2CInterface<I2c<'static, Blocking, i2c::Master>>,
-    DisplaySize128x64,
-    BufferedGraphicsMode<DisplaySize128x64>,
->;
 
 /// The die face: a 48x48 square in the middle of the 128x64 screen
 const DIE_SIZE: i32 = 48;
@@ -61,14 +51,7 @@ async fn main(_spawner: Spawner) {
     let mut i2c_config = i2c::Config::default();
     i2c_config.frequency = Hertz::khz(400);
     let i2c = I2c::new_blocking(p.I2C1, p.PB6, p.PB7, i2c_config);
-    // The display listens at I2C address 0x3C. Every data write starts with
-    // the control byte 0x40, which tells it pixel data follows (not a command).
-    let interface = I2CInterface::new(i2c, 0x3C, 0x40);
-    let mut display = Ssd1306::new(interface, DisplaySize128x64, DisplayRotation::Rotate0)
-        .into_buffered_graphics_mode();
-    display
-        .init()
-        .expect("OLED did not respond at 0x3C on I2C1 (PB6/PB7)");
+    let mut display = oled::new(i2c);
 
     // Button on D1 = PA1, pressed pulls it low
     let mut button = ExtiInput::new_async(p.PA1, p.EXTI1, Pull::Up, Irqs);

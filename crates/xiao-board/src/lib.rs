@@ -4,6 +4,7 @@
 //! crate holds the parts that would otherwise be copied from crate to
 //! crate.
 //!
+//! - [`imu`]: the LSM6DS3TR-C accelerometer/gyroscope on the XIAO
 //! - [`oled`]: the SSD1306 display on the expansion board
 //! - [`usb`]: 48 MHz USB clock without a crystal, and a serial line reader
 //! - [`stepper`]: a 28BYJ-48 on a ULN2003 board, with ramped moves and an
@@ -11,6 +12,7 @@
 
 #![no_std]
 
+pub mod imu;
 pub mod oled;
 pub mod stepper;
 pub mod usb;

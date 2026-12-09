@@ -42,6 +42,9 @@ bind_interrupts!(struct Irqs {
 /// borrow it.
 static MOTOR_EXECUTOR: InterruptExecutor = InterruptExecutor::new();
 
+// Interrupt handlers must be named exactly after their interrupt, in
+// capitals, so silence the usual snake_case naming lint
+#[allow(non_snake_case)]
 #[interrupt]
 unsafe fn UART4() {
     unsafe { MOTOR_EXECUTOR.on_interrupt() }
@@ -49,8 +52,8 @@ unsafe fn UART4() {
 
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
-    // USB needs a 48 MHz clock; the XIAO has no crystal, so it comes from
-    // the internal oscillator, kept accurate by the CRS
+    // USB needs a 48 MHz clock: the internal oscillator / 3, kept accurate
+    // by the CRS (see `xiao_board::usb`)
     let p = embassy_stm32::init(xiao_usb::config());
     xiao_usb::start_crs();
 

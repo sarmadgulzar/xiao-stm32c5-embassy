@@ -21,3 +21,4 @@ cortex-m-rt.workspace = true
 embassy-usb.workspace = true
 embassy-futures.workspace = true
 heapless.workspace = true
+xiao-board.workspace = true
