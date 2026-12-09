@@ -34,5 +34,8 @@ libm = "0.2"
 embedded-sdmmc = { version = "0.9", default-features = false, features = ["defmt-log"] }
 embedded-hal-bus = "0.3"
 
+# Shared code for the examples (OLED, USB, stepper motor)
+xiao-board = { path = "crates/xiao-board" }
+
 [profile.release]
 debug = 2

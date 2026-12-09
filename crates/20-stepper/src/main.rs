@@ -1,18 +1,12 @@
 //! A 28BYJ-48 stepper motor on a ULN2003 driver board: one turn clockwise,
 //! a pause, one turn back, forever, with the shaft's angle on the OLED.
 //!
-//! - `stepper`: the motor itself, one half-step at a time
-//! - `motion`: when to step (full turns with a speed ramp)
-//! - `status`: position and direction, shared with the display
-//! - `display`: drawing the OLED
+//! The motor driver, the ramped moves and the dial live in the shared
+//! `xiao-board` crate (`crates/xiao-board/src/stepper/`), so the other
+//! stepper examples use the same code.
 
 #![no_std]
 #![no_main]
-
-mod display;
-mod motion;
-mod status;
-mod stepper;
 
 use defmt::unwrap;
 use embassy_executor::{InterruptExecutor, Spawner};
@@ -22,12 +16,16 @@ use embassy_stm32::interrupt;
 use embassy_stm32::interrupt::{InterruptExt, Priority};
 use embassy_stm32::time::Hertz;
 use embassy_time::{Duration, Ticker, Timer};
+use xiao_board::oled;
+use xiao_board::stepper::motion::{self, MAX_RPM};
+use xiao_board::stepper::{MotorStatus, STEPS_PER_TURN, Stepper, dial};
 use {defmt_rtt as _, panic_probe as _};
-
-use crate::stepper::{Direction, Stepper};
 
 /// How long to hold still at each end before turning back
 const PAUSE: Duration = Duration::from_secs(1);
+
+/// Position and state, written by the motor task and read by `main`
+static STATUS: MotorStatus = MotorStatus::new();
 
 /// The motor gets its own executor, run from an interrupt, so it can
 /// interrupt `main` whenever a step is due.
@@ -53,9 +51,9 @@ unsafe fn UART4() {
 #[embassy_executor::task]
 async fn motor(mut stepper: Stepper) {
     loop {
-        motion::turn(&mut stepper, Direction::Clockwise).await;
+        motion::move_by(&mut stepper, STEPS_PER_TURN, MAX_RPM, None).await;
         Timer::after(PAUSE).await;
-        motion::turn(&mut stepper, Direction::CounterClockwise).await;
+        motion::move_by(&mut stepper, -STEPS_PER_TURN, MAX_RPM, None).await;
         Timer::after(PAUSE).await;
     }
 }
@@ -65,17 +63,20 @@ async fn main(_spawner: Spawner) {
     let p = embassy_stm32::init(Default::default());
 
     // ULN2003 driver board inputs IN1..IN4
-    let stepper = Stepper::new([
-        Output::new(p.PA0, Level::Low, Speed::Low),  // IN1 = D0
-        Output::new(p.PA9, Level::Low, Speed::Low),  // IN2 = D6
-        Output::new(p.PA10, Level::Low, Speed::Low), // IN3 = D7
-        Output::new(p.PE2, Level::Low, Speed::Low),  // IN4 = D8
-    ]);
+    let stepper = Stepper::new(
+        [
+            Output::new(p.PA0, Level::Low, Speed::Low),  // IN1 = D0
+            Output::new(p.PA9, Level::Low, Speed::Low),  // IN2 = D6
+            Output::new(p.PA10, Level::Low, Speed::Low), // IN3 = D7
+            Output::new(p.PE2, Level::Low, Speed::Low),  // IN4 = D8
+        ],
+        &STATUS,
+    );
 
-    // OLED on I2C1 (PB6/PB7), as in 08-oled
+    // OLED on I2C1 (PB6/PB7)
     let mut config = i2c::Config::default();
     config.frequency = Hertz::khz(400);
-    let mut display = display::new(I2c::new_blocking(p.I2C1, p.PB6, p.PB7, config));
+    let mut display = oled::new(I2c::new_blocking(p.I2C1, p.PB6, p.PB7, config));
 
     // Start the motor's executor at a higher priority than `main`, which
     // runs in normal (thread) mode below all interrupts
@@ -86,7 +87,7 @@ async fn main(_spawner: Spawner) {
     // The motor task does all the work; just redraw 10 times a second
     let mut redraw = Ticker::every(Duration::from_millis(100));
     loop {
-        display::draw(&mut display, &status::snapshot());
+        dial::draw(&mut display, &STATUS.snapshot());
         redraw.next().await;
     }
 }

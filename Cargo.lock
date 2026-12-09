@@ -1209,11 +1209,8 @@ dependencies = [
  "embassy-executor",
  "embassy-stm32",
  "embassy-time",
- "embedded-graphics",
- "heapless 0.9.4",
- "libm",
  "panic-probe",
- "ssd1306",
+ "xiao-board",
 ]
 
 [[package]]
@@ -1437,6 +1434,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "usb-stepper"
+version = "0.1.0"
+dependencies = [
+ "cortex-m",
+ "cortex-m-rt",
+ "defmt 1.2.0",
+ "defmt-rtt",
+ "embassy-executor",
+ "embassy-futures",
+ "embassy-stm32",
+ "embassy-sync",
+ "embassy-time",
+ "embassy-usb",
+ "heapless 0.9.4",
+ "panic-probe",
+ "xiao-board",
+]
+
+[[package]]
 name = "valuable"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1568,4 +1584,18 @@ source = "git+https://github.com/embassy-rs/xarxa?rev=7097e5451fb6cef00b49195cef
 dependencies = [
  "defmt 1.2.0",
  "document-features",
+]
+
+[[package]]
+name = "xiao-board"
+version = "0.1.0"
+dependencies = [
+ "defmt 1.2.0",
+ "embassy-stm32",
+ "embassy-time",
+ "embassy-usb",
+ "embedded-graphics",
+ "heapless 0.9.4",
+ "libm",
+ "ssd1306",
 ]

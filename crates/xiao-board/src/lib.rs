@@ -1,0 +1,16 @@
+//! Code shared by the examples, so it's written (and fixed) once.
+//!
+//! Each example still shows its own pin choices and setup in `main`; this
+//! crate holds the parts that would otherwise be copied from crate to
+//! crate.
+//!
+//! - [`oled`]: the SSD1306 display on the expansion board
+//! - [`usb`]: 48 MHz USB clock without a crystal, and a serial line reader
+//! - [`stepper`]: a 28BYJ-48 on a ULN2003 board, with ramped moves and an
+//!   OLED dial
+
+#![no_std]
+
+pub mod oled;
+pub mod stepper;
+pub mod usb;

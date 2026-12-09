@@ -1,7 +1,17 @@
-//! The 28BYJ-48 motor itself: which coils to switch on for each step.
-//! Nothing here knows about time; `motion` decides when to step.
+//! A 28BYJ-48 stepper motor on a ULN2003 driver board.
+//!
+//! - this module: the motor itself, one half-step at a time
+//! - [`status`]: position and state, readable from any task or priority
+//! - [`motion`]: when to step (moves with a speed ramp)
+//! - [`dial`]: an OLED dial whose pointer follows the shaft
+
+pub mod dial;
+pub mod motion;
+pub mod status;
 
 use embassy_stm32::gpio::{Level, Output};
+
+pub use status::{MotorStatus, Snapshot};
 
 /// Half-steps for one turn of the output shaft. The motor itself needs 64
 /// half-steps per turn, and a gearbox slows it down by about 63.68:1, so
@@ -32,7 +42,7 @@ const HALF_STEPS: [[bool; 4]; 8] = [
 ];
 
 /// Which way to turn, looking at the shaft end
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, defmt::Format)]
 pub enum Direction {
     Clockwise,
     CounterClockwise,
@@ -57,11 +67,19 @@ pub struct Stepper {
     coils: [Output<'static>; 4],
     /// Which row of `HALF_STEPS` the coils are set to now
     phase: usize,
+    /// Where every step gets recorded, for other tasks to read
+    status: &'static MotorStatus,
 }
 
 impl Stepper {
-    pub fn new(coils: [Output<'static>; 4]) -> Self {
-        Self { coils, phase: 0 }
+    /// `coils` are IN1..IN4. `status` is usually a `static`, so a display
+    /// task can read it while the motor runs at a different priority.
+    pub fn new(coils: [Output<'static>; 4], status: &'static MotorStatus) -> Self {
+        Self {
+            coils,
+            phase: 0,
+            status,
+        }
     }
 
     /// Move one half-step. The coils stay on afterwards, so the shaft holds
@@ -75,5 +93,26 @@ impl Stepper {
         for (coil, &on) in self.coils.iter_mut().zip(HALF_STEPS[self.phase].iter()) {
             coil.set_level(if on { Level::High } else { Level::Low });
         }
+        self.status.record_step(direction);
+    }
+
+    /// Switch all coils off. Holding a position costs about 200 mA and
+    /// warms the motor up, so it's worth doing when idle for a while. The
+    /// shaft can then be turned by hand, so the position is only
+    /// trustworthy again once it's set with [`Stepper::set_home`].
+    pub fn release(&mut self) {
+        for coil in self.coils.iter_mut() {
+            coil.set_low();
+        }
+        self.status.set_released();
+    }
+
+    /// Call the current position home (0)
+    pub fn set_home(&mut self) {
+        self.status.set_position(0);
+    }
+
+    pub fn status(&self) -> &'static MotorStatus {
+        self.status
     }
 }

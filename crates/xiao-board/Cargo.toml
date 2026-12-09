@@ -1,0 +1,19 @@
+[package]
+name = "xiao-board"
+description = "Shared helpers for the examples: OLED, USB, stepper motor"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+embassy-stm32.workspace = true
+embassy-time.workspace = true
+embassy-usb.workspace = true
+
+defmt.workspace = true
+
+ssd1306.workspace = true
+embedded-graphics.workspace = true
+heapless.workspace = true
+libm.workspace = true
