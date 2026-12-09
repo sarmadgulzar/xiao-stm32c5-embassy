@@ -14,12 +14,16 @@ use embassy_stm32::gpio::{Level, Output};
 pub use status::{MotorStatus, Snapshot};
 
 /// Half-steps for one turn of the output shaft. The motor itself needs 64
-/// half-steps per turn, and a gearbox slows it down by about 63.68:1, so
-/// one shaft turn is 64 × 63.68 ≈ 4076. (It's often quoted as 4096, from
-/// rounding the gear ratio to 64:1, but then the angle drifts by about
-/// half a degree per turn.) Measured on this motor: about 4000, within the
-/// accuracy of pressing a button by hand.
-pub const STEPS_PER_TURN: i32 = 4076;
+/// half-steps per turn, then a gearbox slows it down. 28BYJ-48s come with
+/// two gearboxes: about 63.68:1 (64 × 63.68 ≈ 4076 half-steps per turn)
+/// and exactly 64:1 (4096). Which one a motor has only shows over many
+/// turns: the difference is under 2° per turn.
+///
+/// This one: 20 turns of 4076 stopped about 35° short of where they
+/// started, which is what 64:1 predicts (20 × 20 steps short ≈ 35°).
+/// Reversing landed exactly back at the start, which rules out skipped
+/// steps (those would have overshot on the way back).
+pub const STEPS_PER_TURN: i32 = 4096;
 
 /// The 28BYJ-48 has 4 coils (A, B, C, D) around a magnet. Switching them
 /// on in turn pulls the magnet around. Half-stepping alternates between
