@@ -2,6 +2,24 @@
 
 Embassy-based Rust examples for the Seeed Studio XIAO STM32C5 (STM32C5A3CGU6, Cortex-M33, 1 MB flash, 256 KB RAM). This repository uses a workspace layout under `crates/` and provides a repeatable pattern for creating and running new firmware crates.
 
+## Examples
+
+Each crate in `crates/` has a README with wiring and run instructions. Most use the Seeed XIAO expansion board (OLED, button, buzzer, SD slot).
+
+| Crate | | Crate | |
+|-------|-|-------|-|
+| [01-blinky](crates/01-blinky) | LED blink | [12-dice](crates/12-dice) | Hardware RNG die |
+| [02-button](crates/02-button) | EXTI button | [13-imu-level](crates/13-imu-level) | Accelerometer spirit level |
+| [03-button-buzzer](crates/03-button-buzzer) | Software beep | [14-air-mouse](crates/14-air-mouse) | USB HID tilt mouse |
+| [04-tasks](crates/04-tasks) | Spawned tasks | [15-usb-shell](crates/15-usb-shell) | USB serial shell |
+| [05-signal](crates/05-signal) | `Signal` between tasks | [16-gyro-dial](crates/16-gyro-dial) | Gyro angle dial |
+| [06-pwm-melody](crates/06-pwm-melody) | PWM buzzer melody | [17-tilt-game](crates/17-tilt-game) | Tilt marble game |
+| [07-select](crates/07-select) | Reaction game | [18-watchdog](crates/18-watchdog) | IWDG reset demo |
+| [08-oled](crates/08-oled) | SSD1306 OLED | [19-sd-logger](crates/19-sd-logger) | SD card CSV logger |
+| [09-button-gestures](crates/09-button-gestures) | Click/double/long | [20-stepper](crates/20-stepper) | 28BYJ-48 stepper |
+| [10-animation](crates/10-animation) | Ticker animation | [21-usb-stepper](crates/21-usb-stepper) | Stepper over USB serial |
+| [11-async-i2c](crates/11-async-i2c) | Async I2C + DMA | [xiao-board](crates/xiao-board) | Shared helpers |
+
 ## Setup
 
 The repository includes a `rust-toolchain.toml`, so `rustup` installs the stable toolchain and the ARM Cortex-M33 (with FPU) target, `thumbv8m.main-none-eabihf`, the first time you build. Edition 2024 needs Rust 1.85 or newer. The project has been tested with Rust 1.100.
