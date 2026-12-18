@@ -1,6 +1,6 @@
 [package]
 name = "xiao-board"
-description = "Shared helpers for the examples: OLED, USB, stepper motor"
+description = "Shared helpers for the examples: button, IMU, OLED, USB, stepper motor"
 edition.workspace = true
 license.workspace = true
 version.workspace = true
