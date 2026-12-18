@@ -19,7 +19,7 @@ Each crate in `crates/` has a README with wiring and run instructions. Most use 
 | [09-button-gestures](crates/09-button-gestures) | Click/double/long | [20-stepper](crates/20-stepper) | 28BYJ-48 stepper |
 | [10-animation](crates/10-animation) | Ticker animation | [21-usb-stepper](crates/21-usb-stepper) | Stepper over USB serial |
 | [11-async-i2c](crates/11-async-i2c) | Async I2C + DMA | [22-pomodoro](crates/22-pomodoro) | Flip-to-focus timer |
-| [xiao-board](crates/xiao-board) | Shared helpers | | |
+| [xiao-board](crates/xiao-board) | Shared helpers | [23-volume-knob](crates/23-volume-knob) | Gyro media knob |
 
 ## Setup
 
