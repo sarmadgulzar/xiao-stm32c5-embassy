@@ -8,19 +8,19 @@ Each crate in `crates/` has a README with wiring and run instructions. Most use 
 
 | Crate | | Crate | |
 |-------|-|-------|-|
-| [01-blinky](crates/01-blinky) | LED blink | [13-imu-level](crates/13-imu-level) | Accelerometer spirit level |
-| [02-button](crates/02-button) | EXTI button | [14-air-mouse](crates/14-air-mouse) | USB HID tilt mouse |
-| [03-button-buzzer](crates/03-button-buzzer) | Software beep | [15-usb-shell](crates/15-usb-shell) | USB serial shell |
-| [04-tasks](crates/04-tasks) | Spawned tasks | [16-gyro-dial](crates/16-gyro-dial) | Gyro angle dial |
-| [05-signal](crates/05-signal) | `Signal` between tasks | [17-tilt-game](crates/17-tilt-game) | Tilt marble game |
-| [06-pwm-melody](crates/06-pwm-melody) | PWM buzzer melody | [18-watchdog](crates/18-watchdog) | IWDG reset demo |
-| [07-select](crates/07-select) | Reaction game | [19-sd-logger](crates/19-sd-logger) | SD card CSV logger |
-| [08-oled](crates/08-oled) | SSD1306 OLED | [20-stepper](crates/20-stepper) | 28BYJ-48 stepper |
-| [09-button-gestures](crates/09-button-gestures) | Click/double/long | [21-usb-stepper](crates/21-usb-stepper) | Stepper over USB serial |
-| [10-animation](crates/10-animation) | Ticker animation | [22-pomodoro](crates/22-pomodoro) | Flip-to-focus timer |
-| [11-async-i2c](crates/11-async-i2c) | Async I2C + DMA | [23-volume-knob](crates/23-volume-knob) | Gyro media knob |
-| [12-dice](crates/12-dice) | Hardware RNG die | [24-macro-pad](crates/24-macro-pad) | Tilt-select macro pad |
-| [xiao-board](crates/xiao-board) | Shared helpers | | |
+| [01-blinky](crates/01-blinky) | LED blink | [14-air-mouse](crates/14-air-mouse) | USB HID tilt mouse |
+| [02-button](crates/02-button) | EXTI button | [15-usb-shell](crates/15-usb-shell) | USB serial shell |
+| [03-button-buzzer](crates/03-button-buzzer) | Software beep | [16-gyro-dial](crates/16-gyro-dial) | Gyro angle dial |
+| [04-tasks](crates/04-tasks) | Spawned tasks | [17-tilt-game](crates/17-tilt-game) | Tilt marble game |
+| [05-signal](crates/05-signal) | `Signal` between tasks | [18-watchdog](crates/18-watchdog) | IWDG reset demo |
+| [06-pwm-melody](crates/06-pwm-melody) | PWM buzzer melody | [19-sd-logger](crates/19-sd-logger) | SD card CSV logger |
+| [07-select](crates/07-select) | Reaction game | [20-stepper](crates/20-stepper) | 28BYJ-48 stepper |
+| [08-oled](crates/08-oled) | SSD1306 OLED | [21-usb-stepper](crates/21-usb-stepper) | Stepper over USB serial |
+| [09-button-gestures](crates/09-button-gestures) | Click/double/long | [22-pomodoro](crates/22-pomodoro) | Flip-to-focus timer |
+| [10-animation](crates/10-animation) | Ticker animation | [23-volume-knob](crates/23-volume-knob) | Gyro media knob |
+| [11-async-i2c](crates/11-async-i2c) | Async I2C + DMA | [24-macro-pad](crates/24-macro-pad) | Tilt-select macro pad |
+| [12-dice](crates/12-dice) | Hardware RNG die | [25-desk-companion](crates/25-desk-companion) | Mac stats + media |
+| [13-imu-level](crates/13-imu-level) | Accelerometer spirit level | [xiao-board](crates/xiao-board) | Shared helpers |
 
 ## Setup
 
